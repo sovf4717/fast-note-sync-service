@@ -1,0 +1,41 @@
+# Lightweight Windows build for local development.
+# Trigger manually (or from build.ps1) to compile the Windows binary on a
+# GitHub-hosted runner and download it as an artifact.
+name: build-windows
+
+on:
+  push:
+    branches: ["*"]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    # ubuntu-latest + cross-compile so the same workflow works both on
+    # GitHub-hosted runners and locally via nektos/act (Docker on any OS).
+    runs-on: ubuntu-latest
+    env:
+      GOOS: windows
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache: true
+
+      - name: Build
+        run: |
+          [ -d frontend ] && [ -d docs ] || { echo "embed directories missing"; exit 1; }
+          go build -trimpath -ldflags "-s -w" -o fast-note-sync-service.exe .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-note-sync-service-windows-amd64
+          path: |
+            fast-note-sync-service.exe
+            config/
